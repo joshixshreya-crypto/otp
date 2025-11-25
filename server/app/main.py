@@ -10,6 +10,8 @@ import random
 import smtplib
 from email.message import EmailMessage
 import redis
+import os
+
 app = FastAPI()
 
 class userCredentials(BaseModel):
@@ -28,7 +30,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-redis_client = redis.Redis(host='localhost', port=6379, decode_responses=True)
+# Get Redis host from environment variable (for Docker) or default to localhost
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
+
+redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 
 def generateOTP():
     otp = ""
