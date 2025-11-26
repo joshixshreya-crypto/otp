@@ -11,8 +11,8 @@ import smtplib
 from email.message import EmailMessage
 import redis
 import os
-from database.database import Base , engine
-from models.models import userCredentials
+from database import Base , engine
+from models import userCredentials
 
 app = FastAPI()
 Base.metadata.create_all(bind=engine)
