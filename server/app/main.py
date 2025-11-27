@@ -11,10 +11,13 @@ import smtplib
 from email.message import EmailMessage
 import redis
 import os
+from database import Base , engine
+from models import userCredentials
 
 app = FastAPI()
+Base.metadata.create_all(bind=engine)
 
-class userCredentials(BaseModel):
+class user_creds_payload(BaseModel):
     username: Union[str , None]
     email: Union[str , None]
     password: Union[str , None]
@@ -24,7 +27,7 @@ class otp_payload(BaseModel):
     otpValue: int
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5174"], 
+    allow_origins=["http://localhost:5173"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -85,14 +88,14 @@ def verify_otp(payload: otp_payload):
         raise HTTPException(400 , "OTP not matched")
     
 @app.post('/add-creds')
-def addUserCredentials(payload: userCredentials):
+def addUserCredentials(payload: user_creds_payload):
     rate_limiter(payload.email , 3 , 60)
     data_dict = payload.model_dump()
     data_dict["id"] = str(uuid.uuid4())  
     # Try reading existing data   
     otp = sent_otp_email(payload.email)
     print("=====> idddd", payload.id)
-    redis_client.setex(f"otp:{data_dict["id"]}" , 600 , otp)
+    redis_client.setex(f"otp:{data_dict['id']}" , 600 , otp)
     with open("credentials.json", "r") as f:
         existing_data = json.load(f)
     if isinstance(existing_data, dict):

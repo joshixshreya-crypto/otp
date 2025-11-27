@@ -1,5 +1,6 @@
 version: '3.8'
 
+
 services:
   # Redis service for OTP storage and rate limiting
   redis:
@@ -16,8 +17,38 @@ services:
       timeout: 3s
       retries: 3
 
+  #Postgress
+  db:
+    image: postgres:15
+    container_name: otp-postgres1
+    env_file: 
+      - .env
+    ports:
+      - "5431:5432"
+
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB" ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  #pgadmin
+  pgadmin: 
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    env_file:
+      - .env
+    ports:
+     - "5050:80"
+    depends_on:
+      - db
+    restart: unless-stopped
+
   # FastAPI application
   app:
+    env_file:
+      - .env
     build:
       context: .
       dockerfile: Dockerfile
@@ -28,10 +59,11 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     volumes:
-      - ./app:/app
       - ./credentials.json:/app/credentials.json
     depends_on:
       redis:
+        condition: service_healthy
+      db:
         condition: service_healthy
     restart: unless-stopped
 
